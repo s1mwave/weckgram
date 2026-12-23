@@ -1,0 +1,83 @@
+name: Weckgram IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 350
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Select Xcode
+        run: |
+          XCODE_VERSION=$(python3 -c 'import json; print(json.load(open("versions.json"))["xcode"])')
+          sudo xcode-select -s "/Applications/Xcode_$XCODE_VERSION.app/Contents/Developer"
+          xcodebuild -version
+          df -h /
+
+      - name: Write build configuration
+        env:
+          WECK_API_ID: ${{ secrets.WECK_API_ID }}
+          WECK_API_HASH: ${{ secrets.WECK_API_HASH }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          api_id = os.environ["WECK_API_ID"].strip()
+          api_hash = os.environ["WECK_API_HASH"].strip()
+          if not api_id.isdigit() or len(api_hash) != 32:
+              sys.exit("Add the WECK_API_ID and WECK_API_HASH repository secrets first (my.telegram.org/apps).")
+          # The bundle and team ids are those of the repository's stand-in signing files; the IPA is re-signed on install.
+          with open("build-system/appstore-configuration.json") as file:
+              configuration = json.load(file)
+          configuration.update(api_id=api_id, api_hash=api_hash, is_appstore_build="false", appstore_id="0", premium_iap_product_id="")
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "weckgram.json"), "w") as file:
+              json.dump(configuration, file)
+          PY
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/weckgram-bazel-cache
+          key: bazel-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: bazel-
+
+      # Stops before a private repository's free macOS minutes run out, so that the cache below is still saved.
+      - name: Build
+        timeout-minutes: 170
+        run: |
+          mkdir -p "$HOME/weckgram-bazel-cache"
+          python3 build-system/weckgram/refresh_codesigning.py build-system/fake-codesigning "$RUNNER_TEMP/codesigning"
+          python3 build-system/Make/ImportCertificates.py --path "$RUNNER_TEMP/codesigning/certs"
+          python3 -u build-system/Make/Make.py \
+            --bazelUserRoot=/private/var/tmp/_bazel_weckgram \
+            --cacheDir="$HOME/weckgram-bazel-cache" \
+            build \
+            --configurationPath="$RUNNER_TEMP/weckgram.json" \
+            --codesigningInformationPath="$RUNNER_TEMP/codesigning" \
+            --configuration=release_arm64 \
+            --buildNumber="${{ github.run_number }}"
+          mkdir -p build/artifacts
+          cp bazel-bin/Telegram/Telegram.ipa build/artifacts/Weckgram.ipa
+
+      # Also after a failed build: the next one continues from what was compiled.
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ~/weckgram-bazel-cache
+          key: bazel-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Weckgram
+          path: build/artifacts/Weckgram.ipa
+          if-no-files-found: error
+          retention-days: 14

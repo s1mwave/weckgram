@@ -1,0 +1,7 @@
+# Vendored trees that carry Bazel files of their own, which are not packages of this workspace: `//...` (the full test
+# suite, `Make.py test`) would load them and fail.
+# The rule repositories are separate modules (MODULE.bazel, local_path_override).
+build-system/bazel-rules
+# Not built (MozjpegBinding's dependency on it is commented out); its BUILD no longer loads under Bazel 9.
+third-party/libjxl
+third-party/mtproto-engine/bench
