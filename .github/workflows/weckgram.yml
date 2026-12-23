@@ -64,9 +64,14 @@ jobs:
             --configurationPath="$RUNNER_TEMP/weckgram.json" \
             --codesigningInformationPath="$RUNNER_TEMP/codesigning" \
             --configuration=release_arm64 \
-            --buildNumber="${{ github.run_number }}"
-          mkdir -p build/artifacts
-          cp bazel-bin/Telegram/Telegram.ipa build/artifacts/Weckgram.ipa
+            --continueOnError \
+            --buildNumber="${{ github.run_number }}" || status=$?
+          # Make.py checks the finished IPA against App Store rules: keep the IPA even if that check fails.
+          if [ -f bazel-bin/Telegram/Telegram.ipa ]; then
+            mkdir -p build/artifacts
+            cp bazel-bin/Telegram/Telegram.ipa build/artifacts/Weckgram.ipa
+          fi
+          exit "${status:-0}"
 
       # Also after a failed build: the next one continues from what was compiled.
       - uses: actions/cache/save@v4
@@ -76,8 +81,9 @@ jobs:
           key: bazel-${{ github.run_id }}-${{ github.run_attempt }}
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: Weckgram
           path: build/artifacts/Weckgram.ipa
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
