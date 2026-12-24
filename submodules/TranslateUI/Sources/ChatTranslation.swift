@@ -296,6 +296,9 @@ public func translateMessageIds(context: AccountContext, messageIds: [EngineMess
         default:
             break
         }
+        if #available(iOS 18.0, *), WeckRuntimeSettings.shared.settings(accountPeerId: context.account.peerId).onDeviceTranslation {
+            enableLocalIfPossible = true
+        }
         return context.engine.messages.translateMessages(messageIds: messageIdsToTranslate, fromLang: fromLang, toLang: toLang, enableLocalIfPossible: enableLocalIfPossible)
         |> `catch` { _ -> Signal<Never, NoError> in
             return .complete()

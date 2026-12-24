@@ -1131,6 +1131,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             guard let self, let item = self.item else {
                 return
             }
+            self.mainContextSourceNode.contentNode.alpha = isExtractedToContextPreview ? 1.0 : weckMessageAlpha(item: item)
             for contentNode in self.contentNodes {
                 contentNode.willUpdateIsExtractedToContextPreview(isExtractedToContextPreview)
             }
@@ -4474,6 +4475,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         strongSelf.contentContainersWrapperNode.frame = CGRect(origin: CGPoint(), size: layout.contentSize)
         
         strongSelf.appliedItem = item
+        if !strongSelf.mainContextSourceNode.isExtractedToContextPreview {
+            strongSelf.mainContextSourceNode.contentNode.alpha = weckMessageAlpha(item: item)
+        }
         strongSelf.appliedForwardInfo = ChatMessageAppliedForwardInfo(messageId: item.content.firstMessage.id, source: forwardSource, authorSignature: forwardAuthorSignature)
         strongSelf.updateAccessibilityData(accessibilityData)
         strongSelf.disablesComments = disablesComments

@@ -11,14 +11,25 @@ import AccountContext
 private final class WeckSettingsArguments {
     let update: (@escaping (inout WeckSettings) -> Void) -> Void
     let selectFont: (WeckFontDesign) -> Void
+    let openScreen: (WeckSettingsScreen) -> Void
 
-    init(update: @escaping (@escaping (inout WeckSettings) -> Void) -> Void, selectFont: @escaping (WeckFontDesign) -> Void) {
+    init(update: @escaping (@escaping (inout WeckSettings) -> Void) -> Void, selectFont: @escaping (WeckFontDesign) -> Void, openScreen: @escaping (WeckSettingsScreen) -> Void) {
         self.update = update
         self.selectFont = selectFont
+        self.openScreen = openScreen
     }
 }
 
+private enum WeckSettingsScreen: Equatable {
+    case notes
+    case keywordFilter
+    case hiddenChats
+}
+
 private enum WeckSettingsSection: Int32 {
+    case notes
+    case filters
+    case translation
     case tabs
     case chatList
     case swipes
@@ -33,18 +44,19 @@ private enum WeckSettingsEntry: ItemListNodeEntry {
     case header(id: Int32, section: WeckSettingsSection, text: String)
     case toggle(id: Int32, section: WeckSettingsSection, title: String, value: Bool, key: WritableKeyPath<WeckSettings, Bool>)
     case font(id: Int32, section: WeckSettingsSection, title: String, design: WeckFontDesign, isSelected: Bool)
+    case screen(id: Int32, section: WeckSettingsSection, title: String, label: String, screen: WeckSettingsScreen)
     case footer(id: Int32, section: WeckSettingsSection, text: String)
 
     var section: ItemListSectionId {
         switch self {
-        case let .header(_, section, _), let .toggle(_, section, _, _, _), let .font(_, section, _, _, _), let .footer(_, section, _):
+        case let .header(_, section, _), let .toggle(_, section, _, _, _), let .font(_, section, _, _, _), let .screen(_, section, _, _, _), let .footer(_, section, _):
             return section.rawValue
         }
     }
 
     var stableId: Int32 {
         switch self {
-        case let .header(id, _, _), let .toggle(id, _, _, _, _), let .font(id, _, _, _, _), let .footer(id, _, _):
+        case let .header(id, _, _), let .toggle(id, _, _, _, _), let .font(id, _, _, _, _), let .screen(id, _, _, _, _), let .footer(id, _, _):
             return id
         }
     }
@@ -68,6 +80,10 @@ private enum WeckSettingsEntry: ItemListNodeEntry {
             return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .left, checked: isSelected, zeroSeparatorInsets: false, sectionId: self.section, action: {
                 arguments.selectFont(design)
             })
+        case let .screen(_, _, title, label, screen):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: title, label: label, sectionId: self.section, style: .blocks, action: {
+                arguments.openScreen(screen)
+            })
         case let .footer(_, _, text):
             return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
         }
@@ -89,9 +105,25 @@ private func weckSettingsEntries(settings: WeckSettings, fontDesign: WeckFontDes
     func font(_ design: WeckFontDesign, _ russian: String, _ english: String) {
         entries.append(.font(id: Int32(entries.count), section: .font, title: text(russian, english), design: design, isSelected: design == fontDesign))
     }
+    func screen(_ section: WeckSettingsSection, _ screen: WeckSettingsScreen, _ russian: String, _ english: String, label: String = "") {
+        entries.append(.screen(id: Int32(entries.count), section: section, title: text(russian, english), label: label, screen: screen))
+    }
     func footer(_ section: WeckSettingsSection, _ russian: String, _ english: String) {
         entries.append(.footer(id: Int32(entries.count), section: section, text: text(russian, english)))
     }
+
+    header(.notes, "ЗАМЕТКИ К СООБЩЕНИЯМ", "MESSAGE NOTES")
+    toggle(.notes, \.messageNotesEnabled, "Заметки и напоминания", "Notes and Reminders")
+    screen(.notes, .notes, "Мои заметки", "My Notes")
+    footer(.notes, "Удерживайте сообщение и выберите «Заметка и напоминание». Заметки видны только вам и хранятся на этом устройстве.", "Hold a message and choose Note and Reminder. Only you see the notes. They are kept on this device.")
+
+    header(.filters, "ЧАТЫ И СЛОВА", "CHATS AND WORDS")
+    screen(.filters, .keywordFilter, "Фильтр по словам", "Keyword Filter", label: settings.keywordFilterEnabled ? text("Вкл.", "On") : text("Выкл.", "Off"))
+    screen(.filters, .hiddenChats, "Скрытые чаты", "Hidden Chats")
+
+    header(.translation, "ПЕРЕВОД", "TRANSLATION")
+    toggle(.translation, \.onDeviceTranslation, "Переводить на устройстве", "Translate on This Device")
+    footer(.translation, "Нужна iOS 18. Текст переводит система Apple, а не сервер Telegram. iPhone может предложить скачать язык. Опросы, расшифровки голосовых и сообщения с особой вёрсткой по-прежнему переводит Telegram.", "Requires iOS 18. Apple's system translates text instead of Telegram's server. iPhone may offer to download a language. Telegram still translates polls, voice transcriptions and richly formatted messages.")
 
     header(.tabs, "ВКЛАДКИ", "TABS")
     toggle(.tabs, \.hideContactsTab, "Скрыть «Контакты»", "Hide Contacts")
@@ -138,11 +170,22 @@ private func weckSettingsEntries(settings: WeckSettings, fontDesign: WeckFontDes
 public func weckSettingsController(context: AccountContext) -> ViewController {
     let fontDesign = ValuePromise<WeckFontDesign>(WeckFontDesign.saved, ignoreRepeated: true)
 
+    var pushImpl: ((ViewController) -> Void)?
+
     let arguments = WeckSettingsArguments(update: { f in
         let _ = context.engine.preferences.updateWeckSettings(f).startStandalone()
     }, selectFont: { design in
         WeckFontDesign.saved = design
         fontDesign.set(design)
+    }, openScreen: { screen in
+        switch screen {
+        case .notes:
+            pushImpl?(weckNotesController(context: context))
+        case .keywordFilter:
+            pushImpl?(weckKeywordFilterController(context: context))
+        case .hiddenChats:
+            pushImpl?(weckHiddenChatsController(context: context))
+        }
     })
 
     let signal = combineLatest(queue: .mainQueue(),
@@ -157,5 +200,9 @@ public func weckSettingsController(context: AccountContext) -> ViewController {
         return (controllerState, (listState, arguments))
     }
 
-    return ItemListController(context: context, state: signal)
+    let controller = ItemListController(context: context, state: signal)
+    pushImpl = { [weak controller] c in
+        controller?.push(c)
+    }
+    return controller
 }

@@ -20,6 +20,12 @@ public struct WeckSettings: Codable, Equatable {
     public var hideBubbleTails: Bool = false
     public var disableColoredReplies: Bool = false
     public var confirmCalls: Bool = false
+    public var messageNotesEnabled: Bool = false
+    public var onDeviceTranslation: Bool = false
+    public var keywordFilterEnabled: Bool = false
+    public var keywordRules: [WeckKeywordRule] = []
+    /// Read it through `WeckHiddenChats`, which knows whether the hidden chats are shown now.
+    public var hiddenPeerIds: Set<EnginePeer.Id> = Set()
 
     public static var defaultSettings: WeckSettings {
         return WeckSettings()
@@ -54,6 +60,11 @@ public struct WeckSettings: Codable, Equatable {
         self.hideBubbleTails = try flag("hideBubbleTails", defaults.hideBubbleTails)
         self.disableColoredReplies = try flag("disableColoredReplies", defaults.disableColoredReplies)
         self.confirmCalls = try flag("confirmCalls", defaults.confirmCalls)
+        self.messageNotesEnabled = try flag("messageNotesEnabled", defaults.messageNotesEnabled)
+        self.onDeviceTranslation = try flag("onDeviceTranslation", defaults.onDeviceTranslation)
+        self.keywordFilterEnabled = try flag("keywordFilterEnabled", defaults.keywordFilterEnabled)
+        self.keywordRules = try container.decodeIfPresent([WeckKeywordRule].self, forKey: "keywordRules") ?? []
+        self.hiddenPeerIds = Set((try container.decodeIfPresent([Int64].self, forKey: "hiddenPeerIds") ?? []).map(PeerId.init))
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -78,6 +89,11 @@ public struct WeckSettings: Codable, Equatable {
         try encode(self.hideBubbleTails, "hideBubbleTails")
         try encode(self.disableColoredReplies, "disableColoredReplies")
         try encode(self.confirmCalls, "confirmCalls")
+        try encode(self.messageNotesEnabled, "messageNotesEnabled")
+        try encode(self.onDeviceTranslation, "onDeviceTranslation")
+        try encode(self.keywordFilterEnabled, "keywordFilterEnabled")
+        try container.encode(self.keywordRules, forKey: "keywordRules")
+        try container.encode(self.hiddenPeerIds.map { $0.toInt64() }.sorted(), forKey: "hiddenPeerIds")
     }
 }
 

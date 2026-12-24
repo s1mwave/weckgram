@@ -302,7 +302,8 @@ final class ShareScreenState {
         |> deliverOnMainQueue).start(next: { [weak self] recent in
             guard let self else { return }
             if case let .peers(peers) = recent {
-                self.recommendations = peers.map(EnginePeer.init).filter { canSendMessagesToPeer($0) && $0.id != context.account.peerId }
+                let weckHiddenPeerIds = WeckHiddenChats.shared.currentlyHiddenPeerIds(accountPeerId: context.account.peerId)
+                self.recommendations = peers.map(EnginePeer.init).filter { canSendMessagesToPeer($0) && $0.id != context.account.peerId && !weckHiddenPeerIds.contains($0.id) }
             } else {
                 self.recommendations = []
             }
@@ -621,7 +622,7 @@ final class ShareScreenState {
     }
 
     private func filteredPeers(_ peers: [EnginePeer], filterId: Int32) -> [EnginePeer] {
-        var seen = Set<EnginePeer.Id>()
+        var seen = WeckHiddenChats.shared.currentlyHiddenPeerIds(accountPeerId: self.context.account.peerId)
         let query = self.query.trimmingCharacters(in: .whitespacesAndNewlines)
         var result = peers.filter { peer in
             let isCommunity: Bool

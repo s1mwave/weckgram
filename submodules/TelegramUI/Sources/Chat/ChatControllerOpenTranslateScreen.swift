@@ -75,6 +75,9 @@ extension ChatControllerImpl {
                 default:
                     break
                 }
+                if #available(iOS 18.0, *), WeckRuntimeSettings.shared.settings(accountPeerId: context.account.peerId).onDeviceTranslation {
+                    useSystemTranslation = true
+                }
 
                 if useSystemTranslation {
                     var entities: [MessageTextEntity] = []

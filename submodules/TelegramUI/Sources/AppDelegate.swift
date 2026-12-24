@@ -3549,6 +3549,10 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     
     @available(iOS 10.0, *)
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        if notification.request.content.userInfo[weckReminderUserInfoKey] != nil {
+            completionHandler([.banner, .list, .sound])
+            return
+        }
         if notification.request.content.userInfo[CallUnlockVideoNotificationState.userInfoKey] != nil {
             completionHandler([])
             return

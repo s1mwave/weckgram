@@ -3585,7 +3585,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                     entries.append(.addContact(finalQuery, presentationData.theme, presentationData.strings))
                 }
 
-                return (entries, isSearching, query)
+                return (weckSearchEntries(entries, without: WeckHiddenChats.shared.currentlyHiddenPeerIds(accountPeerId: context.account.peerId)), isSearching, query)
             }
         }
 
@@ -4328,7 +4328,11 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
             }
             var peerIds = Set<EnginePeer.Id>()
             var index = 0
+            let weckHiddenPeerIds = WeckHiddenChats.shared.currentlyHiddenPeerIds(accountPeerId: context.account.peerId)
             loop: for searchedPeer in peers {
+                if weckHiddenPeerIds.contains(searchedPeer.peer.peerId) {
+                    continue loop
+                }
                 if let peer = searchedPeer.peer.peers[searchedPeer.peer.peerId] {
                     if peerIds.contains(peer.id) {
                         continue loop

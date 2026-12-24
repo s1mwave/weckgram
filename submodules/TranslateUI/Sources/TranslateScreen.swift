@@ -36,6 +36,11 @@ public func presentTranslateScreen(
     default:
         break
     }
+    #if !targetEnvironment(macCatalyst)
+    if #available(iOS 18.0, *), WeckRuntimeSettings.shared.settings(accountPeerId: context.account.peerId).onDeviceTranslation {
+        useSystemTranslation = true
+    }
+    #endif
     
     if useSystemTranslation {
         presentSystemTranslateScreen(context: context, text: text)

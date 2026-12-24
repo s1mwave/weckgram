@@ -636,7 +636,11 @@ private func chatListItemIsPinned(_ item: EngineChatList.Item?) -> Bool {
 }
 
 public func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, savedMessagesPeer: EnginePeer?, foundPeers: [(EnginePeer, EnginePeer?)], hideArchivedFolderByDefault: Bool, displayArchiveIntro: Bool, mode: ChatListNodeMode, chatListLocation: ChatListControllerLocation, contacts: [ChatListContactPeer], accountPeerId: EnginePeer.Id, isMainTab: Bool) -> (entries: [ChatListNodeEntry], loading: Bool) {
-    var groupItems = view.groupItems
+    let weckHiddenPeerIds = WeckHiddenChats.shared.currentlyHiddenPeerIds(accountPeerId: accountPeerId)
+    let contacts = contacts.filter { !weckHiddenPeerIds.contains($0.peer.id) }
+    let foundPeers = foundPeers.filter { !weckHiddenPeerIds.contains($0.0.id) }
+
+    var groupItems = weckGroupItems(view.groupItems, without: weckHiddenPeerIds)
     if isMainTab && state.archiveStoryState != nil && groupItems.isEmpty {
         groupItems.append(EngineChatList.GroupItem(
             id: .archive,
@@ -716,6 +720,9 @@ public func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNode
             threadId = threadIdValue
         }
         
+        if let peerId, weckHiddenPeerIds.contains(peerId) {
+            continue loop
+        }
         if let savedMessagesPeer = savedMessagesPeer, let peerId = peerId, savedMessagesPeer.id == peerId || foundPeerIds.contains(peerId) {
             if threadId == nil {
                 if savedMessagesPeer.id == peerId {

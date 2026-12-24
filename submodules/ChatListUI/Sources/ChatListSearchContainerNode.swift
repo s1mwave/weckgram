@@ -114,6 +114,7 @@ private struct ChatListSearchContainerNodeSearchState: Equatable {
 
 public final class ChatListSearchContainerNode: SearchDisplayControllerContentNode {
     private let context: AccountContext
+    private let weckUnlockDisposable = MetaDisposable()
     private let peersFilter: ChatListNodePeersFilter
     private let requestPeerType: [ReplyMarkupButtonRequestPeerType]?
     private let excludedPeerIds: Set<EnginePeer.Id>
@@ -605,6 +606,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
     }
     
     deinit {
+        self.weckUnlockDisposable.dispose()
         self.activeActionDisposable.dispose()
         self.presentationDataDisposable?.dispose()
         self.suggestedFiltersDisposable.dispose()
@@ -732,6 +734,13 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
     }
     
     override public func searchTextUpdated(text: String) {
+        self.weckUnlockDisposable.set((WeckHiddenChats.shared.unlockIfWord(text, accountPeerId: self.context.account.peerId)
+        |> deliverOnMainQueue).startStrict(next: { [weak self] isUnlocked in
+            if isUnlocked {
+                self?.cancel?()
+            }
+        }))
+
         let searchQuery: String? = !text.isEmpty ? text : nil
 
         if !text.hasPrefix("#") && self.paneContainerNode.currentPaneKey == .publicPosts {

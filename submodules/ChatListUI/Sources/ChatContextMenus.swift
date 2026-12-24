@@ -563,6 +563,11 @@ public func chatContextMenuItems(context: AccountContext, peerId: EnginePeer.Id,
                         }
 
                         if case .chatList = source, peerGroup != nil {
+                            if peerId != context.account.peerId {
+                                items.append(weckHideChatMenuItem(context: context, peerId: peerId, present: { [weak chatListController] c in
+                                    chatListController?.present(c, in: .window(.root))
+                                }))
+                            }
                             appendDeleteOrUngroupItem()
                         } else if case let .search(search) = source {
                             switch search {

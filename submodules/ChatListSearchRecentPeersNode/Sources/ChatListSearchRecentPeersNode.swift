@@ -311,7 +311,11 @@ public final class ChatListSearchRecentPeersNode: ASDisplayNode {
         peersDisposable.add((combineLatest(queue: .mainQueue(), recent, self.itemCustomWidthValuePromise.get(), self.themeAndStringsPromise.get()) |> deliverOnMainQueue).startStrict(next: { [weak self] peers, itemCustomWidth, themeAndStrings in
             if let strongSelf = self {
                 var entries: [ChatListSearchRecentPeersEntry] = []
+                let weckHiddenPeerIds = WeckHiddenChats.shared.currentlyHiddenPeerIds(accountPeerId: accountPeerId)
                 for peer in peers.0 {
+                    if weckHiddenPeerIds.contains(peer.id) {
+                        continue
+                    }
                     entries.append(ChatListSearchRecentPeersEntry(index: entries.count, peer: peer, presence: peers.2[peer.id], unreadBadge: displayUnreadBadges ? peers.1[peer.id] : nil, theme: themeAndStrings.0, strings: themeAndStrings.1, itemCustomWidth: itemCustomWidth))
                 }
                 

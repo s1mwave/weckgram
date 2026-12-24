@@ -21,6 +21,11 @@ public extension TelegramEngine {
             |> ignoreValues
         }
 
+        /// For Weckgram's own preferences, whose code is in `Sources/Weck`.
+        var weckPostbox: Postbox {
+            return self.account.postbox
+        }
+
         public func weckSettings() -> Signal<WeckSettings, NoError> {
             // Whoever rereads `WeckRuntimeSettings` on this signal must find the new values there.
             let accountPeerId = self.account.peerId

@@ -2166,6 +2166,10 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }, action: noAction)))
         }
 
+        if let weckNoteItem = weckMessageNoteMenuItem(context: context, message: message, controllerInteraction: controllerInteraction) {
+            actions.append(weckNoteItem)
+        }
+
         if !isPinnedMessages, !isReplyThreadHead, data.canSelect {
             var didAddSeparator = false
             if !selectAll || messages.count == 1 {

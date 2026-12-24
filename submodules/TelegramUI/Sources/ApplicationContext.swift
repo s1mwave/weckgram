@@ -179,6 +179,8 @@ final class AuthorizedApplicationContext {
     private var showNewsTab: Bool
     private var showNewsTabDisposable: Disposable?
     private var weckTabsDisposable: Disposable?
+    private var weckHiddenChatsDisposable: Disposable?
+    private let weckReminderScheduler: WeckReminderScheduler
     private var enablePostboxTransactionsDiposable: Disposable?
     
     init(sharedApplicationContext: SharedApplicationContext, mainWindow: Window1, context: AccountContextImpl, accountManager: AccountManager<TelegramAccountManagerTypes>, showCallsTab: Bool, reinitializedNotificationSettings: @escaping () -> Void) {
@@ -191,6 +193,7 @@ final class AuthorizedApplicationContext {
         self.lockedCoveringView = LockedWindowCoveringView(theme: presentationData.theme)
         
         self.context = context
+        self.weckReminderScheduler = WeckReminderScheduler(context: context)
 
         self.showCallsTab = showCallsTab
         // `context.isPremium` is the stored account peer's from the context's creation (`AccountInitialData.premium`), so
@@ -357,8 +360,12 @@ final class AuthorizedApplicationContext {
                 }
             ))
             |> map { chatListIndexMap in
+                let weckHiddenPeerIds = WeckHiddenChats.shared.currentlyHiddenPeerIds(accountPeerId: context.account.peerId)
                 return messageList.filter { item in
                     guard let message = item.0.first else {
+                        return false
+                    }
+                    if weckHiddenPeerIds.contains(message.id.peerId) {
                         return false
                     }
                     if let maybeChatListIndex = chatListIndexMap[message.id.peerId], maybeChatListIndex != nil {
@@ -892,6 +899,13 @@ final class AuthorizedApplicationContext {
             self.rootController.updateRootControllers(showCallsTab: self.showCallsTab, showNewsTab: value)
         })
         
+        self.weckHiddenChatsDisposable = (context.sharedContext.applicationBindings.applicationInForeground
+        |> deliverOnMainQueue).start(next: { [weak self] isInForeground in
+            if !isInForeground {
+                self?.weckHideChatsAgain()
+            }
+        })
+
         self.weckTabsDisposable = (context.engine.preferences.weckSettings()
         |> map { settings -> [Bool] in
             return [settings.hideContactsTab, settings.tabBarIconsOnly]
@@ -922,6 +936,7 @@ final class AuthorizedApplicationContext {
         self.context.account.postbox.clearCaches()
         self.showNewsTabDisposable?.dispose()
         self.weckTabsDisposable?.dispose()
+        self.weckHiddenChatsDisposable?.dispose()
         self.context.account.shouldKeepOnlinePresence.set(.single(false))
         self.context.account.shouldBeServiceTaskMaster.set(.single(.never))
         self.loggedOutDisposable.dispose()

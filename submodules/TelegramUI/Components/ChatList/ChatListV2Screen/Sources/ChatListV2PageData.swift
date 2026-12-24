@@ -226,12 +226,12 @@ final class ChatListV2PageData {
             #endif
             return view
         }
-        let hideArchivedFolderByDefault = context.engine.data.subscribe(TelegramEngine.EngineData.Item.Configuration.ApplicationSpecificPreference(key: ApplicationSpecificPreferencesKeys.chatArchiveSettings))
+        let hideArchivedFolderByDefault = context.engine.preferences.weckRepeatingOnHiddenChats(context.engine.data.subscribe(TelegramEngine.EngineData.Item.Configuration.ApplicationSpecificPreference(key: ApplicationSpecificPreferencesKeys.chatArchiveSettings))
         |> map { view -> Bool in
             let settings: ChatArchiveSettings = view?.get(ChatArchiveSettings.self) ?? .default
             return settings.isHiddenByDefault
         }
-        |> distinctUntilChanged
+        |> distinctUntilChanged)
         // As `ChatListNode` reads them: the folder tags rows show, and whether the account is premium.
         let chatListFilters: Signal<[ChatListFilter]?, NoError> = combineLatest(
             context.engine.peers.updatedChatListFilters(),
