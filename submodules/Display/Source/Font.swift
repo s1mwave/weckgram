@@ -160,6 +160,7 @@ public struct Font {
     private static let cache = Cache()
     
     public static func with(size: CGFloat, design: Design = .regular, weight: Weight = .regular, width: Width = .standard, traits: Traits = []) -> UIFont {
+        let design = design == .regular ? self.weckInterfaceDesign : design
         let key = "\(size)_\(design.key)_\(weight.key)_\(width.key)_\(traits.rawValue)"
         
         if let cachedFont = self.cache.get(key) {
@@ -289,18 +290,30 @@ public struct Font {
     }
     
     public static func regular(_ size: CGFloat) -> UIFont {
+        if self.weckInterfaceDesign != .regular {
+            return self.with(size: size, weight: .regular, traits: [])
+        }
         return UIFont.systemFont(ofSize: size)
     }
     
     public static func medium(_ size: CGFloat) -> UIFont {
+        if self.weckInterfaceDesign != .regular {
+            return self.with(size: size, weight: .medium, traits: [])
+        }
         return UIFont.systemFont(ofSize: size, weight: UIFont.Weight.medium)
     }
     
     public static func semibold(_ size: CGFloat) -> UIFont {
+        if self.weckInterfaceDesign != .regular {
+            return self.with(size: size, weight: .semibold, traits: [])
+        }
         return UIFont.systemFont(ofSize: size, weight: UIFont.Weight.semibold)
     }
     
     public static func bold(_ size: CGFloat) -> UIFont {
+        if self.weckInterfaceDesign != .regular {
+            return self.with(size: size, weight: .bold, traits: [])
+        }
         if #available(iOS 8.2, *) {
             return UIFont.boldSystemFont(ofSize: size)
         } else {
@@ -313,10 +326,16 @@ public struct Font {
     }
     
     public static func light(_ size: CGFloat) -> UIFont {
+        if self.weckInterfaceDesign != .regular {
+            return self.with(size: size, weight: .light, traits: [])
+        }
         return UIFont.systemFont(ofSize: size, weight: UIFont.Weight.light)
     }
     
     public static func semiboldItalic(_ size: CGFloat) -> UIFont {
+        if self.weckInterfaceDesign != .regular {
+            return self.with(size: size, weight: .semibold, traits: [.italic])
+        }
         if let descriptor = UIFont.systemFont(ofSize: size).fontDescriptor.withSymbolicTraits([.traitBold, .traitItalic]) {
             return UIFont(descriptor: descriptor, size: size)
         } else {
@@ -325,6 +344,9 @@ public struct Font {
     }
     
     public static func mediumItalic(_ size: CGFloat) -> UIFont {
+        if self.weckInterfaceDesign != .regular {
+            return self.with(size: size, weight: .medium, traits: [.italic])
+        }
         if let descriptor = UIFont.systemFont(ofSize: size, weight: .medium).fontDescriptor.withSymbolicTraits([.traitItalic]) {
             return UIFont(descriptor: descriptor, size: size)
         } else {
@@ -349,6 +371,9 @@ public struct Font {
     }
     
     public static func italic(_ size: CGFloat) -> UIFont {
+        if self.weckInterfaceDesign != .regular {
+            return self.with(size: size, weight: .regular, traits: [.italic])
+        }
         return UIFont.italicSystemFont(ofSize: size)
     }
 }

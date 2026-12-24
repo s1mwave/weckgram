@@ -73,6 +73,9 @@ extension ChatListV2Screen {
             if !shouldDownloadMediaAutomatically(settings: automaticMediaDownloadSettings, peerType: .contact, networkType: automaticDownloadNetworkType, authorPeerId: nil, contactsPeerIds: [], media: nil, isStory: true) {
                 autodownloadEnabled = false
             }
+            if WeckRuntimeSettings.shared.settings(accountPeerId: self.context.account.peerId).hideStories {
+                autodownloadEnabled = false
+            }
             var resources = resources
             if !autodownloadEnabled {
                 resources.removeAll()
@@ -98,7 +101,7 @@ extension ChatListV2Screen {
             }
         })
 
-        self.storySubscriptionsDisposable = (context.engine.messages.storySubscriptions(isHidden: isArchive)
+        self.storySubscriptionsDisposable = (context.engine.messages.weckVisibleStorySubscriptions(isHidden: isArchive)
         |> deliverOnMainQueue).startStrict(next: { [weak self] storySubscriptions in
             guard let self else {
                 return
@@ -126,7 +129,7 @@ extension ChatListV2Screen {
         })
 
         if case .chatList(.root) = self.location {
-            self.storyArchiveSubscriptionsDisposable = (context.engine.messages.storySubscriptions(isHidden: true)
+            self.storyArchiveSubscriptionsDisposable = (context.engine.messages.weckVisibleStorySubscriptions(isHidden: true)
             |> deliverOnMainQueue).startStrict(next: { [weak self] rawStoryArchiveSubscriptions in
                 guard let self else {
                     return
@@ -761,6 +764,9 @@ extension ChatListV2Screen {
 
     var isStoryPostingAvailable: Bool {
         guard !self.context.isFrozen else {
+            return false
+        }
+        if WeckRuntimeSettings.shared.settings(accountPeerId: self.context.account.peerId).hideStories {
             return false
         }
         switch self.storyPostingAvailability {

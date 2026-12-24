@@ -43,9 +43,12 @@ extension ChatListV2Screen {
         return (combineLatest(queue: .mainQueue(),
             filterItems,
             self.context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: accountPeerId)),
-            self.context.engine.data.get(TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: false))
+            self.context.engine.data.get(TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: false)),
+            self.context.engine.preferences.weckSettings()
+            |> map { settings -> Bool in return settings.hideAllChatsFolder }
+            |> distinctUntilChanged
         )
-        |> deliverOnMainQueue).startStrict(next: { [weak self] countAndFilterItems, accountPeer, limits in
+        |> deliverOnMainQueue).startStrict(next: { [weak self] countAndFilterItems, accountPeer, limits, hideAllChatsFolder in
             guard let self else {
                 return
             }
@@ -71,13 +74,21 @@ extension ChatListV2Screen {
                     filters[id] = filter
                 }
             }
-            let order = chatListV2FolderOrder(items: items, isPremium: isPremium)
-            let first: ChatListV2FolderId
+            var order = chatListV2FolderOrder(items: items, isPremium: isPremium)
+            var first: ChatListV2FolderId
             switch countAndFilterItems.1.first?.0 ?? .allChats {
             case .allChats:
                 first = .all
             case let .filter(id, _, _, _):
                 first = .filter(id)
+            }
+            // Weckgram: with one folder left there would be no tabs, and no way to the other chats.
+            if hideAllChatsFolder && filters.count > 1 {
+                order.removeAll(where: { $0 == .all })
+                tabEntries.removeAll(where: { $0.id == .all })
+                if first == .all {
+                    first = order.first ?? .all
+                }
             }
             let previousOrder = self.shared.folders?.order ?? []
             let wasInitialized = self.shared.folders != nil
@@ -460,6 +471,11 @@ extension ChatListV2Screen {
         if let reorderedFilterIds {
             let _ = (self.context.engine.peers.updateChatListFiltersInteractively { stateFilters in
                 var updatedFilters: [ChatListFilter] = []
+                var reorderedFilterIds = reorderedFilterIds
+                // Weckgram: a hidden All Chats keeps its place.
+                if !reorderedFilterIds.contains(0), let index = stateFilters.firstIndex(where: { $0.id == 0 }) {
+                    reorderedFilterIds.insert(0, at: min(index, reorderedFilterIds.count))
+                }
                 for id in reorderedFilterIds {
                     if let index = stateFilters.firstIndex(where: { $0.id == id }) {
                         updatedFilters.append(stateFilters[index])

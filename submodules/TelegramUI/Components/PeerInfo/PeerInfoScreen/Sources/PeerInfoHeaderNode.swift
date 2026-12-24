@@ -750,6 +750,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 credibilityIcon = .fake
             } else if peer.isScam {
                 credibilityIcon = .scam
+            } else if peer.id != self.context.account.peerId && WeckRuntimeSettings.shared.settings(accountPeerId: self.context.account.peerId).hidePremiumStatuses {
+                credibilityIcon = .none
             } else if let emojiStatus = peer.emojiStatus {
                 statusIcon = .emojiStatus(emojiStatus)
             } else if peer.isPremium && !premiumConfiguration.isPremiumDisabled && (peer.id != self.context.account.peerId || self.isSettings || self.isMyProfile) {

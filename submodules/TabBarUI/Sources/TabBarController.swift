@@ -205,6 +205,16 @@ open class TabBarControllerImpl: ViewController, TabBarController {
     /// camera's, as before the swipe) and loads no tab ahead of time beside the selected one.
     public var swipesBetweenTabsDisabled: () -> Bool = { false }
     
+    /// Weckgram: tabs without labels.
+    public var iconsOnly: Bool = false {
+        didSet {
+            if self.iconsOnly != oldValue && self.isNodeLoaded {
+                self.tabBarControllerNode.iconsOnly = self.iconsOnly
+                self.updateLayout(transition: .immediate)
+            }
+        }
+    }
+    
     private var theme: PresentationTheme
     private var strings: PresentationStrings
     
@@ -397,6 +407,7 @@ open class TabBarControllerImpl: ViewController, TabBarController {
         tabSwipeRecognizer.cancelsTouchesInView = true
         self.tabSwipeRecognizer = tabSwipeRecognizer
         self.displayNode.view.addGestureRecognizer(tabSwipeRecognizer)
+        self.tabBarControllerNode.iconsOnly = self.iconsOnly
         
         self.updateSelectedIndex()
         self.displayNodeDidLoad()

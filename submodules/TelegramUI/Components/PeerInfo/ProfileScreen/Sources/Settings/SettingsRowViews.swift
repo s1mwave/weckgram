@@ -309,7 +309,7 @@ func settingsFacts(data: PeerInfoScreenData, context: AccountContext) -> Setting
     if case let .user(user) = data.peer {
         isAccountPremium = user.isPremium
     }
-    f.newsFeedEnabled = isNewsFeedEnabled(appConfiguration: appConfiguration, isPremium: isAccountPremium)
+    f.newsFeedEnabled = WeckRuntimeSettings.shared.settings(accountPeerId: context.account.peerId).hideContactsTab || isNewsFeedEnabled(appConfiguration: appConfiguration, isPremium: isAccountPremium)
     #if DEBUG
     // `SIMCTL_CHILD_TG_SETTINGS_V2_FAKE_ROWS=1`: a password check's notice and this account again as another account (its
     // actions only log), to see those rows on a simulator with one account and no suggestion.

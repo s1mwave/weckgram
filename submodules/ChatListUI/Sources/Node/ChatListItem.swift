@@ -2151,6 +2151,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         } else if case let .groupReference(groupReference) = item.content {
             storyState = groupReference.storyState
         }
+        if WeckRuntimeSettings.shared.settings(accountPeerId: item.context.account.peerId).hideStories {
+            storyState = nil
+        }
         
         var peer: EnginePeer?
         var displayAsMessage = false
@@ -3972,6 +3975,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             }
             
             if !isPeerGroup && !isAccountPeer && threadInfo == nil {
+                let weckSettings = WeckRuntimeSettings.shared.settings(accountPeerId: item.context.account.peerId)
                 if displayAsMessage {
                     switch item.content {
                     case let .peer(peerData):
@@ -3991,6 +3995,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                                 currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_ScamAccount.uppercased())
                             } else if peer.isFake {
                                 currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_FakeAccount.uppercased())
+                            } else if weckSettings.hidePremiumStatuses {
+                                currentCredibilityIconContent = nil
                             } else if let emojiStatus = peer.emojiStatus {
                                 currentStatusIconContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor, themeColor: item.presentationData.theme.list.itemAccentColor, loopMode: .count(2))
                                 if let color = emojiStatus.color {
@@ -4024,6 +4030,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_ScamAccount.uppercased())
                     } else if peer.isFake {
                         currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_FakeAccount.uppercased())
+                    } else if weckSettings.hidePremiumStatuses {
+                        currentCredibilityIconContent = nil
                     } else if let emojiStatus = peer.emojiStatus {
                         currentStatusIconContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor, themeColor: item.presentationData.theme.list.itemAccentColor, loopMode: .count(2))
                         if let color = emojiStatus.color {
@@ -4487,6 +4495,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             if item.interaction.inlineNavigationLocation != nil {
                 peerRevealOptions = []
                 peerLeftRevealOptions = []
+            }
+            if !item.editing {
+                let weckSettings = WeckRuntimeSettings.shared.settings(accountPeerId: item.context.account.peerId)
+                peerRevealOptions = weckVisibleRevealOptions(peerRevealOptions, settings: weckSettings)
+                peerLeftRevealOptions = weckVisibleRevealOptions(peerLeftRevealOptions, settings: weckSettings)
             }
             
             let (onlineLayout, onlineApply) = onlineLayout(online, onlineIsVoiceChat)

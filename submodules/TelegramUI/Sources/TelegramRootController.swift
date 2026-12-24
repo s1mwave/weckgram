@@ -205,6 +205,8 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
     
     public func addRootControllers(showCallsTab: Bool, showNewsTab: Bool) {
         let tabBarController = TabBarControllerImpl(theme: self.presentationData.theme, strings: self.presentationData.strings)
+        let weckSettings = WeckRuntimeSettings.shared.settings(accountPeerId: self.context.account.peerId)
+        tabBarController.iconsOnly = weckSettings.tabBarIconsOnly
         tabBarController.navigationPresentation = .master
         // The server's killswitch for swipes between tabs: any value turns them off, from the next swipe on.
         tabBarController.swipesBetweenTabsDisabled = { [weak self] in
@@ -228,7 +230,7 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
         contactsController.switchToChatsController = {  [weak self] in
             self?.openChatsController(activateSearch: false)
         }
-        if !showNewsTab {
+        if !showNewsTab && !weckSettings.hideContactsTab {
             controllers.append(contactsController)
         }
         
@@ -285,8 +287,10 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
         guard let rootTabController = self.rootTabController as? TabBarControllerImpl else {
             return
         }
+        let weckSettings = WeckRuntimeSettings.shared.settings(accountPeerId: self.context.account.peerId)
+        rootTabController.iconsOnly = weckSettings.tabBarIconsOnly
         var controllers: [ViewController] = []
-        if !showNewsTab {
+        if !showNewsTab && !weckSettings.hideContactsTab {
             controllers.append(self.contactsController!)
         }
         if showCallsTab {
@@ -297,6 +301,10 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
         }
         controllers.append(self.chatListController!)
         controllers.append(self.accountSettingsController!)
+
+        if rootTabController.controllers.elementsEqual(controllers, by: { $0 === $1 }) {
+            return
+        }
 
         // A removed selected tab would otherwise fall back to index 0 (Contacts): select Chats instead.
         var selectedIndex: Int?

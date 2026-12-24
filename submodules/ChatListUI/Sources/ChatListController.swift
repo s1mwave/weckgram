@@ -2002,7 +2002,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
             if self.previewing {
                 self.storiesReady.set(.single(true))
             } else {
-                self.storySubscriptionsDisposable = (self.context.engine.messages.storySubscriptions(isHidden: self.location == .chatList(groupId: .archive))
+                self.storySubscriptionsDisposable = (self.context.engine.messages.weckVisibleStorySubscriptions(isHidden: self.location == .chatList(groupId: .archive))
                 |> deliverOnMainQueue).startStrict(next: { [weak self] rawStorySubscriptions in
                     guard let self else {
                         return
@@ -2062,7 +2062,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
                 })
                 
                 if case .chatList(.root) = self.location {
-                    self.storyArchiveSubscriptionsDisposable = (self.context.engine.messages.storySubscriptions(isHidden: true)
+                    self.storyArchiveSubscriptionsDisposable = (self.context.engine.messages.weckVisibleStorySubscriptions(isHidden: true)
                     |> deliverOnMainQueue).startStrict(next: { [weak self] rawStoryArchiveSubscriptions in
                         guard let self else {
                             return
@@ -6580,6 +6580,9 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
     
     var isStoryPostingAvailable: Bool {
         guard !self.context.isFrozen else {
+            return false
+        }
+        if WeckRuntimeSettings.shared.settings(accountPeerId: self.context.account.peerId).hideStories {
             return false
         }
         switch self.storyPostingAvailability {

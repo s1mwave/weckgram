@@ -22,7 +22,12 @@ public extension TelegramEngine {
         }
 
         public func weckSettings() -> Signal<WeckSettings, NoError> {
+            // Whoever rereads `WeckRuntimeSettings` on this signal must find the new values there.
+            let accountPeerId = self.account.peerId
             return weckSettingsSignal(postbox: self.account.postbox)
+            |> beforeNext { settings in
+                WeckRuntimeSettings.shared.update(accountPeerId: accountPeerId, settings: settings)
+            }
         }
 
         public func updateWeckSettings(_ f: @escaping (inout WeckSettings) -> Void) -> Signal<Never, NoError> {

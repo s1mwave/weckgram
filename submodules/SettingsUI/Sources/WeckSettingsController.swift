@@ -10,59 +10,42 @@ import AccountContext
 
 private final class WeckSettingsArguments {
     let update: (@escaping (inout WeckSettings) -> Void) -> Void
+    let selectFont: (WeckFontDesign) -> Void
 
-    init(update: @escaping (@escaping (inout WeckSettings) -> Void) -> Void) {
+    init(update: @escaping (@escaping (inout WeckSettings) -> Void) -> Void, selectFont: @escaping (WeckFontDesign) -> Void) {
         self.update = update
+        self.selectFont = selectFont
     }
 }
 
-private struct WeckStrings {
-    let isRussian: Bool
-
-    var messagesHeader: String { return self.isRussian ? "СООБЩЕНИЯ" : "MESSAGES" }
-    var seconds: String { return self.isRussian ? "Секунды во времени" : "Seconds in Message Time" }
-    var secondsFooter: String { return self.isRussian ? "Открытый чат обновится после повторного входа." : "Reopen a chat to see the change." }
-    var profilesHeader: String { return self.isRussian ? "ПРОФИЛИ" : "PROFILES" }
-    var peerIds: String { return self.isRussian ? "Показывать ID" : "Show IDs" }
-    var peerIdsFooter: String { return self.isRussian ? "ID пользователей, групп и каналов в профиле. Нажмите на ID, чтобы скопировать." : "IDs of users, groups and channels in their profiles. Tap an ID to copy it." }
-}
-
 private enum WeckSettingsSection: Int32 {
+    case tabs
+    case chatList
+    case swipes
     case messages
+    case font
+    case calls
     case profiles
 }
 
+/// `id` is the row's place in the list, which never changes.
 private enum WeckSettingsEntry: ItemListNodeEntry {
-    case messagesHeader(String)
-    case seconds(String, Bool)
-    case secondsFooter(String)
-    case profilesHeader(String)
-    case peerIds(String, Bool)
-    case peerIdsFooter(String)
+    case header(id: Int32, section: WeckSettingsSection, text: String)
+    case toggle(id: Int32, section: WeckSettingsSection, title: String, value: Bool, key: WritableKeyPath<WeckSettings, Bool>)
+    case font(id: Int32, section: WeckSettingsSection, title: String, design: WeckFontDesign, isSelected: Bool)
+    case footer(id: Int32, section: WeckSettingsSection, text: String)
 
     var section: ItemListSectionId {
         switch self {
-        case .messagesHeader, .seconds, .secondsFooter:
-            return WeckSettingsSection.messages.rawValue
-        case .profilesHeader, .peerIds, .peerIdsFooter:
-            return WeckSettingsSection.profiles.rawValue
+        case let .header(_, section, _), let .toggle(_, section, _, _, _), let .font(_, section, _, _, _), let .footer(_, section, _):
+            return section.rawValue
         }
     }
 
     var stableId: Int32 {
         switch self {
-        case .messagesHeader:
-            return 0
-        case .seconds:
-            return 1
-        case .secondsFooter:
-            return 2
-        case .profilesHeader:
-            return 3
-        case .peerIds:
-            return 4
-        case .peerIdsFooter:
-            return 5
+        case let .header(id, _, _), let .toggle(id, _, _, _, _), let .font(id, _, _, _, _), let .footer(id, _, _):
+            return id
         }
     }
 
@@ -73,46 +56,104 @@ private enum WeckSettingsEntry: ItemListNodeEntry {
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
         let arguments = arguments as! WeckSettingsArguments
         switch self {
-        case let .messagesHeader(text), let .profilesHeader(text):
+        case let .header(_, _, text):
             return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
-        case let .secondsFooter(text), let .peerIdsFooter(text):
+        case let .toggle(_, _, title, value, key):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: value, sectionId: self.section, style: .blocks, updated: { value in
+                arguments.update { settings in
+                    settings[keyPath: key] = value
+                }
+            })
+        case let .font(_, _, title, design, isSelected):
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .left, checked: isSelected, zeroSeparatorInsets: false, sectionId: self.section, action: {
+                arguments.selectFont(design)
+            })
+        case let .footer(_, _, text):
             return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
-        case let .seconds(title, value):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: value, sectionId: self.section, style: .blocks, updated: { value in
-                arguments.update { $0.showMessageSeconds = value }
-            })
-        case let .peerIds(title, value):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: value, sectionId: self.section, style: .blocks, updated: { value in
-                arguments.update { $0.showPeerIds = value }
-            })
         }
     }
 }
 
-private func weckSettingsEntries(settings: WeckSettings, strings: WeckStrings) -> [WeckSettingsEntry] {
-    return [
-        .messagesHeader(strings.messagesHeader),
-        .seconds(strings.seconds, settings.showMessageSeconds),
-        .secondsFooter(strings.secondsFooter),
-        .profilesHeader(strings.profilesHeader),
-        .peerIds(strings.peerIds, settings.showPeerIds),
-        .peerIdsFooter(strings.peerIdsFooter)
-    ]
+private func weckSettingsEntries(settings: WeckSettings, fontDesign: WeckFontDesign, isRussian: Bool) -> [WeckSettingsEntry] {
+    var entries: [WeckSettingsEntry] = []
+
+    func text(_ russian: String, _ english: String) -> String {
+        return isRussian ? russian : english
+    }
+    func header(_ section: WeckSettingsSection, _ russian: String, _ english: String) {
+        entries.append(.header(id: Int32(entries.count), section: section, text: text(russian, english)))
+    }
+    func toggle(_ section: WeckSettingsSection, _ key: WritableKeyPath<WeckSettings, Bool>, _ russian: String, _ english: String) {
+        entries.append(.toggle(id: Int32(entries.count), section: section, title: text(russian, english), value: settings[keyPath: key], key: key))
+    }
+    func font(_ design: WeckFontDesign, _ russian: String, _ english: String) {
+        entries.append(.font(id: Int32(entries.count), section: .font, title: text(russian, english), design: design, isSelected: design == fontDesign))
+    }
+    func footer(_ section: WeckSettingsSection, _ russian: String, _ english: String) {
+        entries.append(.footer(id: Int32(entries.count), section: section, text: text(russian, english)))
+    }
+
+    header(.tabs, "ВКЛАДКИ", "TABS")
+    toggle(.tabs, \.hideContactsTab, "Скрыть «Контакты»", "Hide Contacts")
+    toggle(.tabs, \.tabBarIconsOnly, "Только значки", "Icons Only")
+    footer(.tabs, "Скрытые контакты открываются из настроек.", "Hidden contacts open from Settings.")
+
+    header(.chatList, "СПИСОК ЧАТОВ", "CHAT LIST")
+    toggle(.chatList, \.hideStories, "Скрыть истории", "Hide Stories")
+    toggle(.chatList, \.hideAllChatsFolder, "Скрыть папку «Все чаты»", "Hide All Chats Folder")
+    toggle(.chatList, \.hidePremiumStatuses, "Скрыть эмодзи-статусы и звёзды Premium", "Hide Emoji Statuses and Premium Stars")
+    footer(.chatList, "«Все чаты» скрываются, только если папок две или больше. Архив находится в этой папке: чтобы открыть его, покажите её снова.", "All Chats is hidden only with two or more folders. The archive is in that folder: show it again to open the archive.")
+
+    header(.swipes, "УБРАТЬ ИЗ СВАЙПА ПО ЧАТУ", "REMOVE FROM CHAT SWIPES")
+    toggle(.swipes, \.disableDeleteSwipe, "Удалить", "Delete")
+    toggle(.swipes, \.disableArchiveSwipe, "В архив", "Archive")
+    toggle(.swipes, \.disableMuteSwipe, "Звук", "Mute")
+    toggle(.swipes, \.disablePinSwipe, "Закрепить", "Pin")
+    toggle(.swipes, \.disableReadSwipe, "Прочитано", "Read")
+    footer(.swipes, "Строки списка обновятся после прокрутки или перезапуска. Все действия остаются в меню по долгому нажатию.", "Rows update after scrolling or a restart. Every action stays in the long-press menu.")
+
+    header(.messages, "СООБЩЕНИЯ", "MESSAGES")
+    toggle(.messages, \.showMessageSeconds, "Секунды во времени", "Seconds in Message Time")
+    toggle(.messages, \.hideBubbleTails, "Убрать хвостики", "Hide Bubble Tails")
+    toggle(.messages, \.disableColoredReplies, "Ответы без цвета автора", "Replies Without Author Colors")
+    footer(.messages, "Открытый чат обновится после повторного входа.", "Reopen a chat to see the change.")
+
+    header(.font, "ШРИФТ", "FONT")
+    font(.system, "Обычный", "Default")
+    font(.round, "Скруглённый", "Rounded")
+    font(.serif, "С засечками", "Serif")
+    font(.monospace, "Моноширинный", "Monospaced")
+    footer(.font, "Общий для всех аккаунтов. Применится после перезапуска приложения.", "Shared by all accounts. Applies after restarting the app.")
+
+    header(.calls, "ЗВОНКИ", "CALLS")
+    toggle(.calls, \.confirmCalls, "Спрашивать перед звонком", "Confirm Before Calling")
+
+    header(.profiles, "ПРОФИЛИ", "PROFILES")
+    toggle(.profiles, \.showPeerIds, "Показывать ID", "Show IDs")
+    footer(.profiles, "ID пользователей, групп и каналов в профиле. Нажмите на ID, чтобы скопировать.", "IDs of users, groups and channels in their profiles. Tap an ID to copy it.")
+
+    return entries
 }
 
 public func weckSettingsController(context: AccountContext) -> ViewController {
+    let fontDesign = ValuePromise<WeckFontDesign>(WeckFontDesign.saved, ignoreRepeated: true)
+
     let arguments = WeckSettingsArguments(update: { f in
         let _ = context.engine.preferences.updateWeckSettings(f).startStandalone()
+    }, selectFont: { design in
+        WeckFontDesign.saved = design
+        fontDesign.set(design)
     })
 
     let signal = combineLatest(queue: .mainQueue(),
         context.sharedContext.presentationData,
-        context.engine.preferences.weckSettings()
+        context.engine.preferences.weckSettings(),
+        fontDesign.get()
     )
-    |> map { presentationData, settings -> (ItemListControllerState, (ItemListNodeState, Any)) in
-        let strings = WeckStrings(isRussian: presentationData.strings.baseLanguageCode == "ru")
+    |> map { presentationData, settings, fontDesign -> (ItemListControllerState, (ItemListNodeState, Any)) in
+        let isRussian = presentationData.strings.baseLanguageCode == "ru"
         let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Weckgram"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
-        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: weckSettingsEntries(settings: settings, strings: strings), style: .blocks, animateChanges: true)
+        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: weckSettingsEntries(settings: settings, fontDesign: fontDesign, isRussian: isRussian), style: .blocks, animateChanges: true)
         return (controllerState, (listState, arguments))
     }
 

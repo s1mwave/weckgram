@@ -43,7 +43,8 @@ public func chatListV2ResolvedFolderSelection(selected: ChatListV2FolderId?, pre
             }
         }
     }
-    return .all
+    // Weckgram: All Chats can be hidden.
+    return order.contains(.all) ? .all : (order.first ?? .all)
 }
 
 /// The pages that exist: the selected folder and its neighbours (`ChatListContainerNode`, CLCN:1170-1183).

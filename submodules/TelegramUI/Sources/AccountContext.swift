@@ -1079,6 +1079,30 @@ public final class AccountContextImpl: AccountContext {
     }
     
     public func requestCall(peerId: EnginePeer.Id, isVideo: Bool, completion: @escaping () -> Void) {
+        guard WeckRuntimeSettings.shared.settings(accountPeerId: self.account.peerId).confirmCalls else {
+            self.performRequestCall(peerId: peerId, isVideo: isVideo, completion: completion)
+            return
+        }
+        let _ = (self.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
+        |> deliverOnMainQueue).start(next: { [weak self] peer in
+            guard let self else {
+                return
+            }
+            let presentationData = self.sharedContext.currentPresentationData.with { $0 }
+            let isRussian = presentationData.strings.baseLanguageCode == "ru"
+            let title: String
+            if isVideo {
+                title = isRussian ? "Начать видеозвонок?" : "Start a video call?"
+            } else {
+                title = isRussian ? "Позвонить?" : "Start a call?"
+            }
+            self.sharedContext.mainWindow?.present(textAlertController(context: self, title: title, text: peer?.compactDisplayTitle ?? "", actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .defaultAction, title: presentationData.strings.Conversation_Call, action: { [weak self] in
+                self?.performRequestCall(peerId: peerId, isVideo: isVideo, completion: completion)
+            })]), on: .root)
+        })
+    }
+    
+    private func performRequestCall(peerId: EnginePeer.Id, isVideo: Bool, completion: @escaping () -> Void) {
         guard let callResult = self.sharedContext.callManager?.requestCall(context: self, peerId: peerId, isVideo: isVideo, endCurrentIfAny: false) else {
             return
         }

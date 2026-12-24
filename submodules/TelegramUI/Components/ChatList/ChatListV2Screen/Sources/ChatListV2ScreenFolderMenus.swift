@@ -416,7 +416,7 @@ extension ChatListV2Screen {
             }
             
             if strongSelf.shared.currentPageData.filter?.id == id {
-                strongSelf.switchToFolder(.all, completion: {
+                strongSelf.switchToFolder(strongSelf.weckFolderAfterRemoving(id), completion: {
                     commit()
                 })
             } else {
@@ -494,7 +494,7 @@ extension ChatListV2Screen {
                                         return
                                     }
                                     if self.shared.currentPageData.filter?.id == id {
-                                        self.switchToFolder(.all, completion: {
+                                        self.switchToFolder(self.weckFolderAfterRemoving(id), completion: {
                                         })
                                     }
                                 }
@@ -555,6 +555,14 @@ extension ChatListV2Screen {
             let controller = self.context.sharedContext.makeFilterSettingsController(context: self.context, modal: true, scrollToTags: false, dismissed: nil)
             navigationController.pushViewController(controller)
         }
+    }
+
+    /// All Chats, or the first other folder while All Chats is hidden in Weckgram's settings.
+    private func weckFolderAfterRemoving(_ id: Int32) -> ChatListV2FolderId {
+        guard let order = self.shared.folders?.order, !order.contains(.all) else {
+            return .all
+        }
+        return order.first(where: { $0 != .filter(id) }) ?? .all
     }
 
     /// Switches to a folder and calls `completion` once it is current (`ChatListContainerNode.switchToFilter`'s).

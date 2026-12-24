@@ -766,6 +766,8 @@ public final class ChatTitleComponent: Component {
                                 titleCredibilityIcon = .fake
                             } else if peer.isScam {
                                 titleCredibilityIcon = .scam
+                            } else if WeckRuntimeSettings.shared.settings(accountPeerId: component.context.account.peerId).hidePremiumStatuses {
+                                titleCredibilityIcon = .none
                             } else if !hidePeerStatus, let emojiStatus = peer.emojiStatus {
                                 titleStatusIcon = .emojiStatus(emojiStatus)
                             } else if peer.isPremium && !premiumConfiguration.isPremiumDisabled {
