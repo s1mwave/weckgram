@@ -1,0 +1,63 @@
+name: Weckgram watch
+
+# Follows the "Weckgram IPA" run that a push to the "build" branch starts. GitHub cancels it after 15 minutes when it has
+# no free Mac: this starts it again. A finished build is published as a release if its notes exist.
+on:
+  push:
+    branches: [build]
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: weckgram-watch
+  cancel-in-progress: true
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+
+    steps:
+      - name: Follow the build
+        run: |
+          set -uo pipefail
+          runs="repos/$GH_REPO/actions/workflows/weckgram.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=1"
+          id=""
+          for _ in $(seq 1 20); do
+            id=$(gh api "$runs" --jq '.workflow_runs[0].id // empty') && [ -n "$id" ] && break
+            sleep 15
+          done
+          [ -n "$id" ] || { echo "::error::No build for $GITHUB_SHA"; exit 1; }
+          run="repos/$GH_REPO/actions/runs/$id"
+
+          while true; do
+            state=$(gh api "$run" --jq '[.status, .conclusion // "none", .run_attempt, .run_number] | join(" ")') || { sleep 60; continue; }
+            read -r status conclusion attempt number <<< "$state"
+            if [ "$status" != completed ]; then
+              sleep 60
+              continue
+            fi
+            echo "$(date -u +%T) attempt $attempt: $conclusion"
+            if [ "$conclusion" = success ]; then
+              if gh api "repos/$GH_REPO/contents/.github/releases/$number.md?ref=main" --silent; then
+                gh workflow run release.yml --ref main -f run_id="$id"
+              else
+                echo "::notice::Build $number has no release notes"
+              fi
+              exit
+            fi
+            # Without a Mac the job ends with no steps. Any other failure needs a person.
+            steps=$(gh api "$run/jobs" --jq '[.jobs[].steps | length] | add // 0') || { sleep 60; continue; }
+            if [ "$steps" != 0 ]; then
+              echo "::error::Build $number failed"
+              exit 1
+            fi
+            sleep 600
+            gh api -X POST "$run/rerun" --silent || echo "The restart was refused"
+            sleep 60
+          done
