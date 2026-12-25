@@ -1,7 +1,10 @@
 name: Weckgram IPA
 
+# A push to the "build" branch starts a build too: git push <remote> main:build
 on:
   workflow_dispatch:
+  push:
+    branches: [build]
 
 permissions:
   contents: read
