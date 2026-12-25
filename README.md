@@ -51,10 +51,9 @@ Weckgram — неофициальный клиент Telegram для iPhone. Э�
 
 ## Установка
 
-1. Войдите в GitHub и откройте [сборки Weckgram](https://github.com/s1mwave/weckgram/actions/workflows/weckgram.yml).
-2. Выберите последнюю сборку с зелёной галочкой и внизу страницы скачайте **Weckgram**. Файл хранится 14 дней.
-3. Распакуйте архив: внутри лежит `Weckgram.ipa`.
-4. Подпишите IPA своим Apple ID или сертификатом и установите программой для установки приложений в обход App Store.
+1. Откройте [релизы](https://github.com/s1mwave/weckgram/releases) и скачайте файл `.ipa` из верхнего.
+2. Подпишите его своим Apple ID или сертификатом.
+3. Установите программой для установки приложений в обход App Store.
 
 Без подписи iPhone приложение не установит.
 
@@ -66,6 +65,7 @@ Mac не нужен: приложение собирает GitHub Actions при
 2. Получите свои `api_id` и `api_hash` на [my.telegram.org/apps](https://my.telegram.org/apps).
 3. Добавьте их в **Settings → Secrets and variables → Actions** под именами `WECK_API_ID` и `WECK_API_HASH`.
 4. Откройте **Actions → Weckgram IPA → Run workflow**.
+5. Скачайте готовый файл внизу страницы сборки. Он хранится 14 дней.
 
 Сборке нужна машина macOS с меткой `xcode-27`, она указана в [`weckgram.yml`](.github/workflows/weckgram.yml). Как собрать приложение на своём Mac, написано в [руководстве Telegram](docs/telegram-build.md).
 
