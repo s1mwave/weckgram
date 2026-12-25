@@ -24,6 +24,8 @@ private enum WeckSettingsScreen: Equatable {
     case notes
     case keywordFilter
     case hiddenChats
+    case keptMessages
+    case profileLog
 }
 
 private enum WeckSettingsSection: Int32 {
@@ -120,6 +122,8 @@ private func weckSettingsEntries(settings: WeckSettings, fontDesign: WeckFontDes
     header(.filters, "ЧАТЫ И СЛОВА", "CHATS AND WORDS")
     screen(.filters, .keywordFilter, "Фильтр по словам", "Keyword Filter", label: settings.keywordFilterEnabled ? text("Вкл.", "On") : text("Выкл.", "Off"))
     screen(.filters, .hiddenChats, "Скрытые чаты", "Hidden Chats")
+    screen(.filters, .keptMessages, "Удалённые и правки", "Deleted and Edited")
+    screen(.filters, .profileLog, "Журнал профилей", "Profile Log", label: settings.profileLogEnabled ? text("Вкл.", "On") : text("Выкл.", "Off"))
 
     header(.translation, "ПЕРЕВОД", "TRANSLATION")
     toggle(.translation, \.onDeviceTranslation, "Переводить на устройстве", "Translate on This Device")
@@ -185,6 +189,10 @@ public func weckSettingsController(context: AccountContext) -> ViewController {
             pushImpl?(weckKeywordFilterController(context: context))
         case .hiddenChats:
             pushImpl?(weckHiddenChatsController(context: context))
+        case .keptMessages:
+            pushImpl?(weckKeptMessagesController(context: context))
+        case .profileLog:
+            pushImpl?(weckProfileLogController(context: context))
         }
     })
 

@@ -324,6 +324,7 @@ extension ReplayContext {
     }
     
     func applyDeleteMessagesWithGlobalIds(_ ids: [Int32]) {
+        let ids = weckGlobalMessageIdsToDelete(transaction: transaction, ids: ids)
         // An id that names no stored message names no chat: the counters that could count it are forgotten.
         let attributed = transaction.messageIdsForGlobalIds(ids).count
         var resourceIds: [MediaResourceId] = []
@@ -340,6 +341,7 @@ extension ReplayContext {
     }
     
     func applyDeleteMessages(_ ids: [MessageId]) {
+        let ids = weckMessageIdsToDelete(transaction: transaction, ids: ids)
         _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: ids, manualAddMessageThreadStatsDifference: { id, add, remove in
             self.addMessageThreadStatsDifference(threadKey: id, remove: remove, addedMessagePeer: nil, addedMessageId: nil, isOutgoing: false)
         })
@@ -372,7 +374,7 @@ extension ReplayContext {
                 generatedEvent = reactionGeneratedEvent(previousMessage.reactionsAttribute, message.reactionsAttribute, message: message, transaction: transaction)
             }
 
-            return .update(mergedServerMessageUpdate(previous: previousMessage, updated: message))
+            return .update(weckRecordingEdit(transaction: self.transaction, previous: previousMessage, updated: mergedServerMessageUpdate(previous: previousMessage, updated: message)))
         })
         // A fetch in flight may be bringing the message with its old content, over the edited one or, with none stored
         // here, instead of it; it stores this edit in its place (Postbox's record of recent edits,

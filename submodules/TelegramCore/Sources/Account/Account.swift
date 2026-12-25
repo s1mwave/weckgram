@@ -1597,6 +1597,7 @@ public class Account {
         self.managedOperationsDisposable.add(weckSettingsSignal(postbox: postbox).start(next: { settings in
             WeckRuntimeSettings.shared.update(accountPeerId: peerId, settings: settings)
         }))
+        self.managedOperationsDisposable.add(weckManagedKeptMessagesCleanup(postbox: postbox).start())
         
         let pendingMessageManager = self.pendingMessageManager
         Logger.shared.log("Account", "Begin watching unsent message ids")

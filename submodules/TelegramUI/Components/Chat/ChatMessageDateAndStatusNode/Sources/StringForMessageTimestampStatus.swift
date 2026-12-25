@@ -258,6 +258,10 @@ public func stringForMessageTimestampStatus(
             dateText = "\(authorTitle), \(dateText)"
         }
     }
+
+    if message.attributes.contains(where: { $0 is WeckDeletedMessageAttribute }) {
+        dateText = "\(strings.baseLanguageCode == "ru" ? "удалено" : "deleted") \(dateText)"
+    }
     
     return dateText
 }

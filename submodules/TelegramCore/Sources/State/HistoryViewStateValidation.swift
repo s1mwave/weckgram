@@ -1027,7 +1027,7 @@ private func validateBatch(postbox: Postbox, network: Network, transaction: Tran
                                             if currentMessage.localTags.contains(.OutgoingLiveLocation) {
                                                 updatedLocalTags.insert(.OutgoingLiveLocation)
                                             }
-                                            return .update(message.withUpdatedLocalTags(updatedLocalTags))
+                                            return .update(weckRecordingEdit(transaction: transaction, previous: currentMessage, updated: message.withUpdatedLocalTags(updatedLocalTags)))
                                         } else {
                                             var storeForwardInfo: StoreMessageForwardInfo?
                                             if let forwardInfo = currentMessage.forwardInfo {
@@ -1091,6 +1091,13 @@ private func validateBatch(postbox: Postbox, network: Network, transaction: Tran
                                         return .update(StoreMessage(id: currentMessage.id, customStableId: nil, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: currentMessage.timestamp, flags: StoreMessageFlags(currentMessage.flags), tags: updatedTags, globalTags: currentMessage.globalTags, localTags: currentMessage.localTags, forwardInfo: storeForwardInfo, authorId: currentMessage.author?.id, text: currentMessage.text, attributes: attributes, media: currentMessage.media))
                                     })
                                 } else {
+                                    if weckMessageIdsToDelete(transaction: transaction, ids: [id]).isEmpty {
+                                        // Without the current pts a kept post would be validated again every time.
+                                        if let channelPts {
+                                            syncCoreHistoryValidationStamp(transaction: transaction, id: id, pts: channelPts, removingTag: nil)
+                                        }
+                                        continue
+                                    }
                                     _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: [id])
                                     Logger.shared.log("HistoryValidation", "deleting message \(id) in \(id.peerId)")
                                 }
@@ -1267,7 +1274,7 @@ private func validateReplyThreadBatch(postbox: Postbox, network: Network, transa
                                         if currentMessage.localTags.contains(.OutgoingLiveLocation) {
                                             updatedLocalTags.insert(.OutgoingLiveLocation)
                                         }
-                                        return .update(message.withUpdatedLocalTags(updatedLocalTags))
+                                        return .update(weckRecordingEdit(transaction: transaction, previous: currentMessage, updated: message.withUpdatedLocalTags(updatedLocalTags)))
                                     } else {
                                         var storeForwardInfo: StoreMessageForwardInfo?
                                         if let forwardInfo = currentMessage.forwardInfo {
@@ -1300,6 +1307,13 @@ private func validateReplyThreadBatch(postbox: Postbox, network: Network, transa
                 
                     for id in removedMessageIds {
                         if !validMessageIds.contains(id) {
+                            if weckMessageIdsToDelete(transaction: transaction, ids: [id]).isEmpty {
+                                // Without the current pts a kept post would be validated again every time.
+                                if let channelPts {
+                                    syncCoreHistoryValidationStamp(transaction: transaction, id: id, pts: channelPts, removingTag: nil)
+                                }
+                                continue
+                            }
                             _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: [id])
                             Logger.shared.log("HistoryValidation", "deleting thread message \(id) in \(id.peerId)")
                         }
@@ -1510,7 +1524,7 @@ private func syncCoreHistoryValidationStoreAnswer(transaction: Transaction, stor
                 if currentMessage.localTags.contains(.OutgoingLiveLocation) {
                     updatedLocalTags.insert(.OutgoingLiveLocation)
                 }
-                return .update(message.withUpdatedLocalTags(updatedLocalTags))
+                return .update(weckRecordingEdit(transaction: transaction, previous: currentMessage, updated: message.withUpdatedLocalTags(updatedLocalTags)))
             }
             var storeForwardInfo: StoreMessageForwardInfo?
             if let forwardInfo = currentMessage.forwardInfo {
@@ -1575,6 +1589,13 @@ func syncCoreHistoryValidationWrite(transaction: Transaction, postbox: Postbox, 
     }
     for id in box.absent where !box.answerIds.contains(id) && transaction.messageExists(id: id) {
         // The server no longer has it, whatever the view's tag (I-1: untagging it kept a ghost, stamped).
+        if weckMessageIdsToDelete(transaction: transaction, ids: [id]).isEmpty {
+            // Without the current pts a kept post would be validated again every time.
+            if let pts {
+                syncCoreHistoryValidationStamp(transaction: transaction, id: id, pts: pts, removingTag: nil)
+            }
+            continue
+        }
         _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: [id])
         Logger.shared.log("HistoryValidation", "deleting message \(id) in \(id.peerId)")
     }

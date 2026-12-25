@@ -350,6 +350,9 @@ public func updatePeersCustom(transaction: Transaction, peers: [Peer], update: (
         if let updatedCommunity = updated as? TelegramCommunity {
             updated = mergeCommunity(lhs: previous as? TelegramCommunity, rhs: updatedCommunity)
         }
+        if let previous = previous as? TelegramUser, let updated = updated as? TelegramUser {
+            weckRecordProfileChanges(transaction: transaction, previous: previous, updated: updated)
+        }
         
         switch peerId.namespace {
             case Namespaces.Peer.CloudUser:

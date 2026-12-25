@@ -1802,6 +1802,12 @@ public final class Transaction {
         assert(!self.disposed)
         self.postbox?.clearTimestampBasedAttribute(id: id, tag: tag)
     }
+
+    /// Weckgram: the messages with an attribute of `tag` timed at `maxTimestamp` or earlier, earliest first.
+    public func weckTimestampBasedMessageIds(tag: UInt16, maxTimestamp: Int32, limit: Int) -> [MessageId] {
+        assert(!self.disposed)
+        return self.postbox?.timestampBasedMessageAttributesTable.weckMessageIds(tag: tag, maxTimestamp: maxTimestamp, limit: limit) ?? []
+    }
     
     public func removePeerTimeoutAttributeEntry(peerId: PeerId, timestamp: UInt32) {
         assert(!self.disposed)

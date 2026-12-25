@@ -99,4 +99,16 @@ final class TimestampBasedMessageAttributesTable: Table {
         }, limit: 1)
         return result
     }
+
+    func weckMessageIds(tag: UInt16, maxTimestamp: Int32, limit: Int) -> [MessageId] {
+        var result: [MessageId] = []
+        self.valueBox.range(self.table, start: self.lowerBound(tag: tag), end: self.upperBound(tag: tag), keys: { key in
+            if key.getInt32(2) > maxTimestamp {
+                return false
+            }
+            result.append(MessageId(peerId: PeerId(key.getInt64(2 + 4)), namespace: key.getInt32(2 + 4 + 8), id: key.getInt32(2 + 4 + 8 + 4)))
+            return true
+        }, limit: limit)
+        return result
+    }
 }

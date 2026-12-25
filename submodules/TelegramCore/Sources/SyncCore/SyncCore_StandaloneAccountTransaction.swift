@@ -160,6 +160,7 @@ public let telegramPostboxSeedConfiguration: SeedConfiguration = {
             if previous.isEmpty {
                 return
             }
+            weckMergeMessageAttributes(previous: previous, updated: &updated)
             if let translation = keptTranslation(previous: previous, previousText: previousText, updated: updated, updatedText: updatedText) {
                 updated.append(translation)
             }

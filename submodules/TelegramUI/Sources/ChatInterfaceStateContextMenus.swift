@@ -2169,6 +2169,9 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         if let weckNoteItem = weckMessageNoteMenuItem(context: context, message: message, controllerInteraction: controllerInteraction) {
             actions.append(weckNoteItem)
         }
+        for weckItem in weckKeptMessageMenuItems(context: context, message: message, controllerInteraction: controllerInteraction) {
+            actions.append(weckItem)
+        }
 
         if !isPinnedMessages, !isReplyThreadHead, data.canSelect {
             var didAddSeparator = false

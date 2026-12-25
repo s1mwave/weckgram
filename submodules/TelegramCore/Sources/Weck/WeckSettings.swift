@@ -24,6 +24,15 @@ public struct WeckSettings: Codable, Equatable {
     public var onDeviceTranslation: Bool = false
     public var keywordFilterEnabled: Bool = false
     public var keywordRules: [WeckKeywordRule] = []
+    public var keepDeletedMessages: Bool = false
+    public var keepDeletedMessagesInGroups: Bool = false
+    public var keepDeletedMessagesInChannels: Bool = false
+    public var keepEditHistory: Bool = false
+    public var profileLogEnabled: Bool = false
+    public var profileLogAllContacts: Bool = false
+    /// How long deleted messages are kept, 0 for no limit.
+    public var keptMessagesDays: Int32 = 30
+    public var profileLogPeerIds: Set<EnginePeer.Id> = Set()
     /// Read it through `WeckHiddenChats`, which knows whether the hidden chats are shown now.
     public var hiddenPeerIds: Set<EnginePeer.Id> = Set()
 
@@ -63,6 +72,14 @@ public struct WeckSettings: Codable, Equatable {
         self.messageNotesEnabled = try flag("messageNotesEnabled", defaults.messageNotesEnabled)
         self.onDeviceTranslation = try flag("onDeviceTranslation", defaults.onDeviceTranslation)
         self.keywordFilterEnabled = try flag("keywordFilterEnabled", defaults.keywordFilterEnabled)
+        self.keepDeletedMessages = try flag("keepDeletedMessages", defaults.keepDeletedMessages)
+        self.keepDeletedMessagesInGroups = try flag("keepDeletedMessagesInGroups", defaults.keepDeletedMessagesInGroups)
+        self.keepDeletedMessagesInChannels = try flag("keepDeletedMessagesInChannels", defaults.keepDeletedMessagesInChannels)
+        self.keepEditHistory = try flag("keepEditHistory", defaults.keepEditHistory)
+        self.profileLogEnabled = try flag("profileLogEnabled", defaults.profileLogEnabled)
+        self.profileLogAllContacts = try flag("profileLogAllContacts", defaults.profileLogAllContacts)
+        self.keptMessagesDays = try container.decodeIfPresent(Int32.self, forKey: "keptMessagesDays") ?? defaults.keptMessagesDays
+        self.profileLogPeerIds = Set((try container.decodeIfPresent([Int64].self, forKey: "profileLogPeerIds") ?? []).map(PeerId.init))
         self.keywordRules = try container.decodeIfPresent([WeckKeywordRule].self, forKey: "keywordRules") ?? []
         self.hiddenPeerIds = Set((try container.decodeIfPresent([Int64].self, forKey: "hiddenPeerIds") ?? []).map(PeerId.init))
     }
@@ -92,6 +109,14 @@ public struct WeckSettings: Codable, Equatable {
         try encode(self.messageNotesEnabled, "messageNotesEnabled")
         try encode(self.onDeviceTranslation, "onDeviceTranslation")
         try encode(self.keywordFilterEnabled, "keywordFilterEnabled")
+        try encode(self.keepDeletedMessages, "keepDeletedMessages")
+        try encode(self.keepDeletedMessagesInGroups, "keepDeletedMessagesInGroups")
+        try encode(self.keepDeletedMessagesInChannels, "keepDeletedMessagesInChannels")
+        try encode(self.keepEditHistory, "keepEditHistory")
+        try encode(self.profileLogEnabled, "profileLogEnabled")
+        try encode(self.profileLogAllContacts, "profileLogAllContacts")
+        try container.encode(self.keptMessagesDays, forKey: "keptMessagesDays")
+        try container.encode(self.profileLogPeerIds.map { $0.toInt64() }.sorted(), forKey: "profileLogPeerIds")
         try container.encode(self.keywordRules, forKey: "keywordRules")
         try container.encode(self.hiddenPeerIds.map { $0.toInt64() }.sorted(), forKey: "hiddenPeerIds")
     }
