@@ -1,40 +1,28 @@
 ---
-name: "\U0001F41E Bug Report"
-about: "Report a bug if something isn't working as expected in Telegram Messenger for iOS."
+name: "Ошибка в Weckgram"
+about: "Что-то работает не так, как должно"
 title: ""
 labels: bug
 assignees: ""
 ---
 
-<!-- Thanks for reporting issues of Telegram Messenger for iOS! 
-This is a bug report template. Please, be as descriptive as possible. Issues lacking detail, or for any other reason than to report a bug, may be closed without action.
+<!-- Не прикладывайте номера телефонов, коды входа и чужую переписку: сообщение увидят все. -->
 
-First, complete the checklist by replacing the empty checkboxes [] with checked ones [x]. -->
+### Что случилось
 
-### Checklist
-- [ ] I am reporting an issue in existing functionality that does not work as intended
-- [ ] I've searched for existing [GitHub issues](https://github.com/telegrammessenger/Telegram-iOS/issues)
 
-### Description
-Describe the issue that you are experiencing
+### Что должно было случиться
 
-### Expected Behavior
-Tell us what should happen
 
-### Actual Behavior
-Tell us what happens instead
-
-### Steps to Reproduce
+### Как повторить
 1. 
 2. 
 3. 
 
-### Screenshots and Videos 
-Remove, if not applicable
+### Есть ли эта ошибка в обычном Telegram
+Да / нет / не проверял
 
-### Environment
-**Device:** `iPhone/iPad X`
-
-**iOS version**: `13.X`
-
-**App version:** `7.X`
+### Устройство
+- iPhone:
+- iOS:
+- Номер сборки Weckgram:

@@ -1,116 +1,94 @@
-# Telegram iOS Source Code Compilation Guide
+<img src=".github/assets/banner.png" alt="Weckgram: Telegram для iPhone с историей правок, удалёнными сообщениями и скрытыми чатами">
 
-We welcome all developers to use our API and source code to create applications on our platform.
-There are several things we require from **all developers** for the moment.
+[![Сборка](https://github.com/s1mwave/weckgram/actions/workflows/weckgram.yml/badge.svg)](https://github.com/s1mwave/weckgram/actions/workflows/weckgram.yml)
+![iOS 15 и новее](https://img.shields.io/badge/iOS-15%2B-0F2E24)
+![Telegram iOS 13.5.2](https://img.shields.io/badge/Telegram_iOS-13.5.2-0F2E24)
 
-# Creating your Telegram Application
+Weckgram — неофициальный клиент Telegram для iPhone. Это исходный код Telegram iOS, к которому добавлены функции для личного удобства. Все они включаются в **Настройки → Weckgram**, почти все сначала выключены.
 
-1. [**Obtain your own api_id**](https://core.telegram.org/api/obtaining_api_id) for your application.
-2. Please **do not** use the name Telegram for your app — or make sure your users understand that it is unofficial.
-3. Kindly **do not** use our standard logo (white paper plane in a blue circle) as your app's logo.
-3. Please study our [**security guidelines**](https://core.telegram.org/mtproto/security_guidelines) and take good care of your users' data and privacy.
-4. Please remember to publish **your** code too in order to comply with the licences.
+*Weckgram is an unofficial Telegram client for iPhone, built on the open source Telegram iOS app. Its settings are available in Russian and English.*
 
-# Quick Compilation Guide
+> [!NOTE]
+> Это ранняя версия. Она собирается, но на iPhone ещё не проверена.
 
-## Get the Code
+[Возможности](#возможности) · [Установка](#установка) · [Своя сборка](#своя-сборка) · [Что где лежит](#что-где-лежит) · [Важно знать](#важно-знать)
 
-```
-git clone --recursive -j8 https://github.com/TelegramMessenger/Telegram-iOS.git
-```
+## Возможности
 
-## Setup Xcode
+### Сообщения
 
-Install Xcode (directly from https://developer.apple.com/download/applications or using the App Store).
+| Функция | Что делает |
+| :-- | :-- |
+| **Удалённые сообщения** | Остаются в чате с пометкой «удалено». Личные чаты, группы и каналы включаются отдельно, срок хранения — 7, 30, 90 дней или всегда |
+| **История правок** | Показывает прежний текст изменённого сообщения |
+| **Заметки и напоминания** | Ваша заметка к любому сообщению с цветом и напоминанием, видна только вам |
+| **Фильтр по словам** | Приглушает сообщения с выбранными словами |
+| **Перевод на устройстве** | Текст переводит система Apple, а не сервер Telegram. Нужна iOS 18 |
 
-## Adjust Configuration
+### Чаты и люди
 
-1. Generate a random identifier:
-```
-openssl rand -hex 8
-```
-2. Create a new Xcode project. Use `Telegram` as the Product Name. Use `org.{identifier from step 1}` as the Organization Identifier.
-3. Open `Keychain Access` and navigate to `Certificates`. Locate `Apple Development: your@email.address (XXXXXXXXXX)` and double tap the certificate. Under `Details`, locate `Organizational Unit`. This is the Team ID.
-4. Edit `build-system/template_minimal_development_configuration.json`. Use data from the previous steps.
+| Функция | Что делает |
+| :-- | :-- |
+| **Скрытые чаты** | Пропадают из списка, папок и поиска. Открываются секретным словом в поиске |
+| **Журнал профилей** | Записывает смену имени, имени пользователя, телефона, фото и раздела «О себе» |
+| **ID в профиле** | Показывает ID пользователей, групп и каналов, копирует по нажатию |
+| **Вопрос перед звонком** | Защищает от случайного вызова |
 
-## Generate an Xcode project
+### Внешний вид
 
-```
-python3 build-system/Make/Make.py \
-    --cacheDir="$HOME/telegram-bazel-cache" \
-    generateProject \
-    --configurationPath=build-system/template_minimal_development_configuration.json \
-    --xcodeManagedCodesigning
-```
+- Вкладки без «Контактов» или только со значками
+- Список чатов без историй, папки «Все чаты», эмодзи-статусов и звёзд Premium
+- Свайпы по чату без лишних действий
+- Секунды во времени сообщений, сообщения без хвостиков, ответы без цвета автора
+- Шрифт на выбор: обычный, скруглённый, с засечками, моноширинный
 
-# Advanced Compilation Guide
+### В планах
 
-## Xcode
+- [ ] Подарки и оформление профиля
+- [ ] Запись звонков
+- [ ] Обои
+- [ ] Резервные копии
 
-1. Copy and edit `build-system/appstore-configuration.json`.
-2. Copy `build-system/fake-codesigning`. Create and download provisioning profiles, using the `profiles` folder as a reference for the entitlements.
-3. Generate an Xcode project:
-```
-python3 build-system/Make/Make.py \
-    --cacheDir="$HOME/telegram-bazel-cache" \
-    generateProject \
-    --configurationPath=configuration_from_step_1.json \
-    --codesigningInformationPath=directory_from_step_2
-```
+## Установка
 
-## IPA
+1. Войдите в GitHub и откройте [сборки Weckgram](https://github.com/s1mwave/weckgram/actions/workflows/weckgram.yml).
+2. Выберите последнюю сборку с зелёной галочкой и внизу страницы скачайте **Weckgram**. Файл хранится 14 дней.
+3. Распакуйте архив: внутри лежит `Weckgram.ipa`.
+4. Подпишите IPA своим Apple ID или сертификатом и установите программой для установки приложений в обход App Store.
 
-1. Repeat the steps from the previous section. Use distribution provisioning profiles.
-2. Run:
-```
-python3 build-system/Make/Make.py \
-    --cacheDir="$HOME/telegram-bazel-cache" \
-    build \
-    --configurationPath=...see previous section... \
-    --codesigningInformationPath=...see previous section... \
-    --buildNumber=100001 \
-    --configuration=release_arm64
-```
+Без подписи iPhone приложение не установит.
 
-# FAQ
+## Своя сборка
 
-## Xcode is stuck at "build-request.json not updated yet"
+Mac не нужен: приложение собирает GitHub Actions примерно за 80 минут.
 
-Occasionally, you might observe the following message in your build log:
-```
-"~/Library/Developer/Xcode/DerivedData/Telegram-xxx/Build/Intermediates.noindex/XCBuildData/xxx.xcbuilddata/build-request.json" not updated yet, waiting...
-```
+1. Сделайте форк репозитория.
+2. Получите свои `api_id` и `api_hash` на [my.telegram.org/apps](https://my.telegram.org/apps).
+3. Добавьте их в **Settings → Secrets and variables → Actions** под именами `WECK_API_ID` и `WECK_API_HASH`.
+4. Откройте **Actions → Weckgram IPA → Run workflow**.
 
-Should this occur, simply cancel the ongoing build and initiate a new one.
+Сборке нужна машина macOS с меткой `xcode-27`, она указана в [`weckgram.yml`](.github/workflows/weckgram.yml). Как собрать приложение на своём Mac, написано в [руководстве Telegram](docs/telegram-build.md).
 
-## Telegram_xcodeproj: no such package 
+## Что где лежит
 
-Following a system restart, the auto-generated Xcode project might encounter a build failure accompanied by this error:
-```
-ERROR: Skipping '@rules_xcodeproj_generated//generator/Telegram/Telegram_xcodeproj:Telegram_xcodeproj': no such package '@rules_xcodeproj_generated//generator/Telegram/Telegram_xcodeproj': BUILD file not found in directory 'generator/Telegram/Telegram_xcodeproj' of external repository @rules_xcodeproj_generated. Add a BUILD file to a directory to mark it as a package.
-```
+Код Weckgram живёт в отдельных файлах `Weck*`, а в файлах Telegram остаются короткие вызовы. Так проще переходить на новые версии Telegram.
 
-If you encounter this issue, re-run the project generation steps in the README.
+| Папка | Содержимое |
+| :-- | :-- |
+| [`submodules/TelegramCore/Sources/Weck`](submodules/TelegramCore/Sources/Weck) | Настройки, хранение и логика функций |
+| [`submodules/SettingsUI/Sources`](submodules/SettingsUI/Sources) | Экраны настроек, файлы `Weck*` |
+| [`submodules/TelegramUI/Sources`](submodules/TelegramUI/Sources) | Пункты меню сообщения и напоминания, файлы `Weck*` |
+| [`build-system/weckgram`](build-system/weckgram) | Подготовка подписи для сборки |
 
+## Важно знать
 
-# Tips
+- **Weckgram не связан с Telegram.** Telegram может ограничить сторонний клиент или аккаунт в нём. Сохранение удалённых сообщений и правок — спорная функция по [правилам Telegram API](https://core.telegram.org/api/terms).
+- **Данные остаются на устройстве.** Заметки, журнал профилей, история правок и сохранённые сообщения никуда не отправляются.
+- **Скрытые чаты не шифруются.** Они только убраны из интерфейса, уведомления от них приходят как обычно.
+- **Секретные чаты и сообщения с таймером не сохраняются.**
 
-## Codesigning is not required for simulator-only builds
+Нашли ошибку — [напишите о ней](https://github.com/s1mwave/weckgram/issues/new/choose).
 
-Add `--disableProvisioningProfiles`:
-```
-python3 build-system/Make/Make.py \
-    --cacheDir="$HOME/telegram-bazel-cache" \
-    generateProject \
-    --configurationPath=path-to-configuration.json \
-    --codesigningInformationPath=path-to-provisioning-data \
-    --disableProvisioningProfiles
-```
+## Основа
 
-## Versions
-
-Each release is built using a specific Xcode version (see `versions.json`). The helper script checks the versions of the installed software and reports an error if they don't match the ones specified in `versions.json`. It is possible to bypass these checks:
-
-```
-python3 build-system/Make/Make.py --overrideXcodeVersion build ... # Don't check the version of Xcode
-```
+Weckgram сделан на [Telegram iOS](https://github.com/TelegramMessenger/Telegram-iOS). Права на исходный код принадлежат его авторам, на него действуют их условия.
