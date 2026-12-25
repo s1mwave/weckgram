@@ -1,0 +1,50 @@
+name: Weckgram release
+
+# Publishes the IPA of a finished "Weckgram IPA" run. Its notes are in .github/releases/<run number>.md.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "ID сборки из её адреса: actions/runs/<ID>"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ inputs.run_id }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: .github/releases
+
+      - name: Publish
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::The run ID is a number"; exit 1; }
+          read -r path conclusion number sha < <(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq '[.path, .conclusion // "none", .run_number, .head_sha] | join(" ")')
+          if [ "$path" != ".github/workflows/weckgram.yml" ] || [ "$conclusion" != "success" ]; then
+            echo "::error::Run $RUN_ID is not a successful Weckgram build ($path, $conclusion)"
+            exit 1
+          fi
+          version=$(gh api "repos/$GH_REPO/contents/versions.json?ref=$sha" -H 'Accept: application/vnd.github.raw' | jq -er .app)
+          gh run download "$RUN_ID" --name Weckgram --dir ipa
+          unzip -tq ipa/Weckgram.ipa
+          file="Weckgram-$version-$number.ipa"
+          mv ipa/Weckgram.ipa "$file"
+          gh release create "v$version-$number" "$file" \
+            --target "$sha" \
+            --title "Weckgram $version, сборка $number" \
+            --notes-file ".github/releases/$number.md" \
+            --prerelease
