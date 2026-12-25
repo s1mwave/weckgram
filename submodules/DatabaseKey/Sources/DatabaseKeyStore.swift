@@ -216,7 +216,26 @@ public func resolveDatabaseKey(files: DatabaseKeyFiles, keychain: DatabaseKeycha
 /// The callers' entry: the system keychain and the real files. `isMainApp` is true in the main app only: beside an
 /// encrypted account database an extension never creates a key, and the main app reads the keychain once more first.
 public func resolveDatabaseKey(rootPath: String, baseAppBundleId: String, isMainApp: Bool, log: (String) -> Void) -> DatabaseKeyResult {
-    return resolveDatabaseKey(files: DatabaseKeyFiles(rootPath: rootPath), keychain: SystemDatabaseKeychain(baseAppBundleId: baseAppBundleId), isMainApp: isMainApp, log: log)
+    let files = DatabaseKeyFiles(rootPath: rootPath)
+    let result = resolveDatabaseKey(files: files, keychain: SystemDatabaseKeychain(baseAppBundleId: baseAppBundleId), isMainApp: isMainApp, log: log)
+    if case .unavailable = result, isMainApp, WeckAppContainer.privateUrl(baseAppBundleId: baseAppBundleId) != nil {
+        return weckCreateFileKey(files: files, log: log) ?? result
+    }
+    return result
+}
+
+/// Some signatures give the app no keychain at all. The key of a fresh install then goes to the key file, which every
+/// launch reads first; a later launch whose keychain works moves it there.
+func weckCreateFileKey(files: DatabaseKeyFiles, log: (String) -> Void) -> DatabaseKeyResult? {
+    return files.withLock(log: log) { () -> DatabaseKeyResult? in
+        guard files.read() == .absent, accountDatabasesANewKeyWouldLose(rootPath: files.rootPath).isEmpty else {
+            return nil
+        }
+        guard let bytes = databaseKeyRandomBytes(databaseKeyByteCount), files.writeAtomically(bytes) else {
+            return nil
+        }
+        return resolved(bytes, .file, log)
+    }
 }
 
 private enum FilePrefix {

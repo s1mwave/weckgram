@@ -14,12 +14,15 @@ public struct PasscodeConfiguration: Equatable, Sendable {
     public let processRole: ProcessRole
     public let biometricKeychainService: String?
     public let keychainScope: String?
+    /// The app's signature has no app group: the shared items go to the app's default access group.
+    public let weckHasNoAppGroup: Bool
 
-    public init(appGroupIdentifier: String, processRole: ProcessRole, biometricKeychainService: String? = nil, keychainScope: String? = nil) {
+    public init(appGroupIdentifier: String, processRole: ProcessRole, biometricKeychainService: String? = nil, keychainScope: String? = nil, weckHasNoAppGroup: Bool = false) {
         self.appGroupIdentifier = appGroupIdentifier
         self.processRole = processRole
         self.biometricKeychainService = biometricKeychainService
         self.keychainScope = keychainScope
+        self.weckHasNoAppGroup = weckHasNoAppGroup
     }
 }
 
@@ -76,6 +79,14 @@ public final class PasscodeEnvironment: @unchecked Sendable {
         return configuration.appGroupIdentifier
     }
 
+    /// The app group's identifier when the app's signature has no such group.
+    var weckMissingAppGroup: String? {
+        self.mutex.lock()
+        defer { self.mutex.unlock() }
+        guard let configuration = self.configuration, configuration.weckHasNoAppGroup else { return nil }
+        return configuration.appGroupIdentifier
+    }
+
     func biometricKeychainService() throws -> String {
         self.mutex.lock()
         defer { self.mutex.unlock() }
@@ -124,7 +135,11 @@ final class PasscodeKeychain: PasscodeStorage {
             kSecAttrSynchronizable as String: false
         ]
         #if !os(macOS)
-        query[kSecAttrAccessGroup as String] = try account.hasPrefix("biometric.") ? self.environment.privateAccessGroup() : self.environment.sharedAccessGroup()
+        if account.hasPrefix("biometric.") {
+            query[kSecAttrAccessGroup as String] = try self.environment.privateAccessGroup()
+        } else if self.environment.weckMissingAppGroup == nil {
+            query[kSecAttrAccessGroup as String] = try self.environment.sharedAccessGroup()
+        }
         #endif
         return query
     }
@@ -134,6 +149,10 @@ final class PasscodeKeychain: PasscodeStorage {
         #if os(macOS)
         return PasscodeKeychainScope.service(service, environment: self.environment)
         #else
+        // Apps signed with one certificate can share the default access group, so the name carries the app's own id.
+        if !account.hasPrefix("biometric."), let group = self.environment.weckMissingAppGroup {
+            return "\(service).\(group)"
+        }
         return service
         #endif
     }

@@ -20,6 +20,11 @@ two places, or in both:
   Every file operation runs under `flock` on `.tempkey.lock`. The lock is tried 100 times, 20 ms apart; after that the
   process goes on without it and logs `DatabaseKey: proceeding without the key lock`.
 
+**Weckgram without the app group.** An IPA signed again often loses `group.<baseAppBundleId>`. The main app then keeps
+its data in `Application Support/Weckgram` (`WeckAppContainer`) and the item in its default access group, under
+`org.telegram.database-key.v1.<baseAppBundleId>`. If the keychain fails too, a fresh install puts the key in `.tempkey`
+(`weckCreateFileKey`). The extensions exit early, as they do for a missing group.
+
 Every process resolves the key with `resolveDatabaseKey(rootPath:baseAppBundleId:isMainApp:log:)`; BuildConfig's
 function is gone. `isMainApp` is true in AppDelegate only, false in all five extensions. A 48-byte file wins. A 32-byte
 file is upgraded by adding a salt, then written and read back. Otherwise the keychain decides, and `errSecItemNotFound`

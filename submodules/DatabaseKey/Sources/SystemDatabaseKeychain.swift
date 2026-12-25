@@ -18,20 +18,32 @@ public protocol DatabaseKeychain: AnyObject {
 /// The real item: a generic password in the app group's access group, available after the first unlock, never synchronized.
 /// Needs the app's entitlements, so it is compiled but not unit-tested; every rule is tested through a fake.
 public final class SystemDatabaseKeychain: DatabaseKeychain {
-    private let accessGroup: String
+    /// nil without the app group: the item is then in the app's default access group.
+    private let accessGroup: String?
+    private let service: String
 
     public init(baseAppBundleId: String) {
-        self.accessGroup = "group.\(baseAppBundleId)"
+        if WeckAppContainer.privateUrl(baseAppBundleId: baseAppBundleId) != nil {
+            // Apps signed with one certificate can share the default access group, so the name carries the app's own id.
+            self.accessGroup = nil
+            self.service = "org.telegram.database-key.v1.\(baseAppBundleId)"
+        } else {
+            self.accessGroup = "group.\(baseAppBundleId)"
+            self.service = "org.telegram.database-key.v1"
+        }
     }
 
     private func query() -> [String: Any] {
-        return [
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "org.telegram.database-key.v1",
+            kSecAttrService as String: self.service,
             kSecAttrAccount as String: "database-key",
-            kSecAttrAccessGroup as String: self.accessGroup,
             kSecAttrSynchronizable as String: false
         ]
+        if let accessGroup = self.accessGroup {
+            query[kSecAttrAccessGroup as String] = accessGroup
+        }
+        return query
     }
 
     public func read() -> DatabaseKeychainRead {

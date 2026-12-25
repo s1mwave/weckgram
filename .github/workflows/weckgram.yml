@@ -39,6 +39,8 @@ jobs:
           # The bundle and team ids are those of the repository's stand-in signing files; the IPA is re-signed on install.
           with open("build-system/appstore-configuration.json") as file:
               configuration = json.load(file)
+          # iCloud and Siri crash an app whose new signature lacks their entitlements, and most lack them.
+          configuration.update(enable_icloud=False, enable_siri=False)
           configuration.update(api_id=api_id, api_hash=api_hash, is_appstore_build="false", appstore_id="0", premium_iap_product_id="")
           with open(os.path.join(os.environ["RUNNER_TEMP"], "weckgram.json"), "w") as file:
               json.dump(configuration, file)
